@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JEE Study Tracker</title><link rel="stylesheet" href="styles.css">
+<style>.row{display:flex;gap:8px;margin:12px 0}select{width:100%;padding:10px;margin:4px 0;font:inherit}#clock{font-size:3.2rem;text-align:center;margin:8px 0;font-variant-numeric:tabular-nums}li{margin:6px 0}</style></head>
+<body><div class="row"><button id="toSyllabus">Syllabus</button><button id="toTimer">Timer</button></div>
+<section id="syllabus"><h1>JEE syllabus</h1><p id="overall">Loading…</p><nav id="tabs"></nav><p id="count"></p><main id="list"></main><button id="undo" hidden></button></section>
+<section id="timer" hidden><h1>Study timer</h1>
+<div id="pick"><select id="s0" aria-label="Subject"></select><select id="s1" aria-label="Chapter"></select><select id="s2" aria-label="Topic"></select><select id="s3" aria-label="Subtopic"></select></div>
+<p id="what"></p><p id="clock">00:00:00</p><p id="msg" role="status"></p>
+<div class="row"><button id="start">Start</button><button id="pause">Pause</button><button id="resume">Resume</button><button id="finish">Finish</button></div>
+<div class="row"><button id="cont" hidden>Continue studying</button></div>
+<h2>History</h2><div id="history"></div></section>
+<script src="syllabus.js"></script><script src="db.js"></script><script src="app.js"></script><script src="timer.js"></script></body></html>
