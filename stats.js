@@ -38,28 +38,30 @@ if(typeof document!=='undefined'){
   const addDays=(date,n)=>{const d=new Date(date);d.setDate(d.getDate()+n);return d;};
   const duration=ms=>`${Math.floor(ms/36e5)}h ${Math.floor(ms/6e4%60)}m`;
 
+  let heatPick='';
   function makeHeatmap(days){
-    const wrap=el('section',{className:'study-heatmap'});
-    const heading=el('div',{className:'study-section-heading'},
-      el('h2',{textContent:'Study activity'}),
-      el('span',{className:'study-muted',textContent:'Last 12 weeks'}));
-    const grid=el('div',{className:'study-heat-grid','aria-label':'Study activity over the last 12 weeks'});
     const today=new Date();today.setHours(0,0,0,0);
-    const monday=addDays(today,-((today.getDay()+6)%7)-77);
+    const start=addDays(today,-((today.getDay()+6)%7)-77);
+    const at=(node,col,row)=>{node.style.gridColumn=col;node.style.gridRow=row;return node;};
+    const level=ms=>!ms?0:ms<GOAL?1:ms<2*GOAL?2:ms<4*GOAL?3:4;
+    const say=key=>`${new Date(key+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}: ${mins(days[key]||0)} min`;
+    const note=el('p',{className:'study-muted',textContent:heatPick?say(heatPick):'Tap a square to see that day.'});
+    const grid=el('div',{className:'study-heat-grid'});
+    ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach((d,i)=>grid.append(at(el('span',{textContent:d}),1,i+2)));
+    let shown=-4;
     for(let i=0;i<84;i++){
-      const d=addDays(monday,i),key=dateKey(d),ms=days[key]||0;
-      const level=ms===0?0:ms<GOAL?1:ms<2*GOAL?2:ms<4*GOAL?3:4;
-      const cell=el('span',{className:`study-heat-cell level-${level}`,
-        title:`${key}: ${mins(ms)} minutes studied`,
-        role:'img','aria-label':`${key}: ${mins(ms)} minutes studied`});
-      grid.append(cell);
+      const d=addDays(start,i),week=Math.floor(i/7),key=dateKey(d);
+      // A month name goes above the week containing its 1st, plus the first column.
+      if((i===0&&d.getDate()<=15)||d.getDate()===1){if(week-shown>=2){grid.append(at(el('span',{textContent:d.toLocaleDateString('en-IN',{month:'short'})}),`${week+2} / span 2`,1));shown=week;}}
+      if(d>today)continue;
+      const cell=el('button',{className:`study-heat-cell level-${level(days[key]||0)}${key===dateKey(today)?' now':''}`,ariaLabel:say(key),
+        onclick:()=>{heatPick=key;note.textContent=say(key);}});
+      grid.append(at(cell,week+2,i%7+2));
     }
-    const legend=el('div',{className:'study-heat-legend'},
-      el('span',{textContent:'Less'}),
-      ...[0,1,2,3,4].map(n=>el('i',{className:`study-heat-cell level-${n}`})),
-      el('span',{textContent:'More'}));
-    wrap.append(heading,grid,legend);
-    return wrap;
+    const legend=el('div',{className:'study-heat-legend'},...['None','Under 1 h','1–2 h','2–4 h','4 h+'].map((t,n)=>el('span',{},el('i',{className:`study-heat-cell level-${n}`}),t)));
+    return el('section',{className:'study-heatmap'},
+      el('div',{className:'study-section-heading'},el('h2',{textContent:'Study activity'}),el('span',{className:'study-muted',textContent:'Last 12 weeks'})),
+      grid,note,legend);
   }
 
   function makeWeeklyChart(days){
