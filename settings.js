@@ -1,31 +1,19 @@
-{
-const store={get:k=>{try{return localStorage[k]||''}catch(e){return ''}},set:(k,v)=>{try{localStorage[k]=v}catch(e){}}};
-const req=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
-$('#theme').value=store.get('theme');
-$('#theme').onchange=e=>{store.set('theme',e.target.value);document.documentElement.dataset.theme=e.target.value;};
-async function info(){$('#backupInfo').textContent=store.get('backup')?'Last export: '+store.get('backup'):'No backup exported yet.';
- const safe=await navigator.storage?.persisted?.();
- $('#appInfo').textContent=(safe?'The browser has marked your data as protected from automatic cleanup.':'The browser may clear data if storage runs low, so export often.')+' Daily target: 60 minutes.';}
-$('#export').onclick=async()=>{try{
- const d=await DB,sessions=await req(d.transaction('sessions').objectStore('sessions').getAll()),ticks=await loadDone();
- const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify({app:'jee-tracker',version:1,done:ticks,sessions})],{type:'application/json'})),download:`jee-backup-${dayKey(Date.now())}.json`});
- document.body.append(a);a.click();a.remove();store.set('backup',dayKey(Date.now()));info();
-}catch(e){alert('Export failed. Reload and try again.');}};
-$('#import').onclick=()=>$('#file').click();
-const validSession=s=>s&&typeof s.id=='string'&&typeof s.subject=='string'&&typeof s.chapter=='string'&&Array.isArray(s.segments)&&s.segments.length&&s.segments.every(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&p[1]>=p[0]&&p[1]-p[0]<=864e5*31);
-$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- try{const data=JSON.parse(await f.text());
-  if(data.app!='jee-tracker'||!Array.isArray(data.done)||!Array.isArray(data.sessions)||!data.sessions.every(validSession))throw 0;
-  const known=new Set(SYLLABUS.flatMap(leaves).map(i=>i.id)),d=await DB;let added=0,ticked=0;
-  await new Promise((ok,no)=>{const x=d.transaction(['sessions','done'],'readwrite'),s=x.objectStore('sessions'),m=x.objectStore('done');
-   data.sessions.forEach(n=>{const q=s.get(n.id);q.onsuccess=()=>{if(!q.result){s.put({...n,ms:total(n.segments)});added++;}};});
-   data.done.filter(n=>known.has(n?.id)&&Number.isFinite(n.at)).forEach(n=>{const q=m.get(n.id);q.onsuccess=()=>{if(!q.result){m.put({id:n.id,at:n.at});ticked++;}};});
-   x.oncomplete=ok;x.onabort=()=>no(x.error);});
-  alert(`Imported ${added} new sessions and ${ticked} new ticks.`);location.reload();
- }catch(err){alert('This file could not be imported. Choose a backup exported from this app. Nothing was changed.');}};
-let prompt_;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e;$('#install').hidden=false;});
-$('#install').onclick=()=>{prompt_?.prompt();$('#install').hidden=true;};
-$('#bar').addEventListener('click',e=>{const on=e.target.id=='toSettings';$('#settings').hidden=!on;$('#toSettings').ariaPressed=String(on);
- if(!on)return;['home','syllabus','timer','calendar','analytics'].forEach(v=>{$('#'+v).hidden=true;$('#to'+v[0].toUpperCase()+v.slice(1)).ariaPressed='false';});info();});
+if(typeof document!=='undefined'){
+const store={get:k=>{try{return localStorage[k]||''}catch(e){return''}},set:(k,v)=>{try{localStorage[k]=v}catch(e){}}},req=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const milestones=[3,7,14,30,50,100,180,365],names=['First Spark','Kindled','Burning Bright','Blazing','Inferno','Unstoppable','Eternal Flame','Legendary'];
+function paintSettings(){const current=window.streaks?0:0;$('#milestones').replaceChildren(...milestones.map((n,i)=>el('div',{className:'milestone '+(n>Number(store.get('bestStreak')||0)?'locked':'')},el('strong',{textContent:'🔥 '+n}),names[i])));$('#backupInfo').textContent=store.get('backup')?'Last export: '+store.get('backup'):'No backup exported yet.';navigator.storage?.persisted?.().then(safe=>$('#appInfo').textContent=safe?'Browser storage is marked persistent.':'Export backups regularly to protect your records.');}
+$('#theme').value=store.get('theme');$('#theme').onchange=e=>{store.set('theme',e.target.value);document.documentElement.dataset.theme=e.target.value};
+$('#dailyGoal').value=store.get('dailyGoal')||60;$('#dailyGoal').onchange=e=>{const n=Math.max(15,Math.min(600,Number(e.target.value)||60));e.target.value=n;store.set('dailyGoal',n)};
+$('#reminderEnabled').checked=store.get('reminderEnabled')==='true';$('#reminderTime').value=store.get('reminderTime')||'18:00';$('#milestoneAlerts').checked=store.get('milestoneAlerts')!=='false';
+$('#reminderEnabled').onchange=e=>store.set('reminderEnabled',e.target.checked);$('#reminderTime').onchange=e=>store.set('reminderTime',e.target.value);$('#milestoneAlerts').onchange=e=>store.set('milestoneAlerts',e.target.checked);
+$('#reminderDays').querySelectorAll('input').forEach(x=>{x.checked=(store.get('reminderDays')||'0,1,2,3,4,5,6').split(',').includes(x.value);x.onchange=()=>store.set('reminderDays',[...$('#reminderDays').querySelectorAll('input:checked')].map(i=>i.value).join(','))});
+$('#testReminder').onclick=async()=>{if(!('Notification'in window)){alert('Notifications are not supported in this browser.');return}const permission=await Notification.requestPermission();if(permission==='granted'){const reg=await navigator.serviceWorker?.getRegistration();if(reg)reg.showNotification('JEE Tracker',{body:'Your study reminder is working.'});else new Notification('JEE Tracker',{body:'Your study reminder is working.'})}else alert('Please allow notifications in browser settings.')};
+let lastReminder='';
+setInterval(()=>{if(store.get('reminderEnabled')!=='true')return;const now=new Date(),time=now.toTimeString().slice(0,5),days=(store.get('reminderDays')||'0,1,2,3,4,5,6').split(',');if(time===store.get('reminderTime')&&days.includes(String(now.getDay()))&&lastReminder!==dayKey(Date.now())){lastReminder=dayKey(Date.now());if(Notification.permission==='granted')navigator.serviceWorker?.getRegistration().then(r=>r?.showNotification('Time to study',{body:'Your JEE study session is waiting.'}));}},15000);
+const reqs=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+$('#export').onclick=async()=>{try{const d=await DB,sessions=await reqs(d.transaction('sessions').objectStore('sessions').getAll()),ticks=await loadDone(),a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify({app:'jee-tracker',version:1,done:ticks,sessions})],{type:'application/json'})),download:`jee-backup-${dayKey(Date.now())}.json`});document.body.append(a);a.click();a.remove();store.set('backup',dayKey(Date.now()));paintSettings()}catch(e){alert('Export failed.')}};
+$('#import').onclick=()=>$('#file').click();const valid=s=>s&&typeof s.id==='string'&&typeof s.subject==='string'&&Array.isArray(s.segments)&&s.segments.length&&s.segments.every(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&p[1]>=p[0]);
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const data=JSON.parse(await f.text());if(data.app!=='jee-tracker'||!Array.isArray(data.done)||!Array.isArray(data.sessions)||!data.sessions.every(valid))throw 0;const d=await DB;await new Promise((ok,no)=>{const tx=d.transaction(['sessions','done'],'readwrite'),s=tx.objectStore('sessions'),m=tx.objectStore('done');data.sessions.forEach(n=>s.put({...n,ms:total(n.segments)}));data.done.forEach(n=>{if(n&&typeof n.id==='string'&&Number.isFinite(n.at))m.put(n)});tx.oncomplete=ok;tx.onabort=()=>no(tx.error)});alert('Backup imported.');location.reload()}catch(e){alert('Invalid backup. No changes were made.')}};
+let installPrompt;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('#install').hidden=false});$('#install').onclick=()=>{installPrompt?.prompt();$('#install').hidden=true};
+window.paintSettings=paintSettings;paintSettings();
 }
