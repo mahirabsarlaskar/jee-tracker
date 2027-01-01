@@ -1,45 +1,19 @@
 const GOAL=36e5;
-function streaks(days,today){
- const nums=Object.keys(days).filter(k=>days[k]>=GOAL).map(k=>Date.parse(k)/864e5).sort((a,b)=>a-b);
- let longest=0,run=0,prev;
- for(const n of nums){run=n-prev==1?run+1:1;prev=n;longest=Math.max(longest,run);}
- const t=Date.parse(today)/864e5;
- // Today doesn't break the streak until it is over.
- return{current:prev>=t-1?run:0,longest,success:nums.length};}
-
-if(typeof document!='undefined'){
+function streaks(days,today,goal=GOAL){const nums=Object.keys(days).filter(k=>days[k]>=goal).map(k=>Date.parse(k)/864e5).sort((a,b)=>a-b);let longest=0,run=0,prev;for(const n of nums){run=n-prev===1?run+1:1;prev=n;longest=Math.max(longest,run)}const t=Date.parse(today)/864e5;return{current:prev>=t-1?run:0,longest,success:nums.length};}
+if(typeof document!=='undefined'){
 let month=new Date(),picked=dayKey(Date.now()),view='home';
-const mins=ms=>Math.floor(ms/6e4);
-const name=s=>[s.subject,s.chapter,s.topic,s.item].filter(Boolean).join(' > ');
-async function read(){const d=await DB,x=d.transaction(['sessions','meta']);
- const get=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
- const [list,t]=await Promise.all([get(x.objectStore('sessions').getAll()),get(x.objectStore('meta').get('timer'))]);
- if(t){const s=segs(t,Date.now());if(total(s))list.push({...t,id:t.sid,segments:s,ms:total(s)});}
- const days={},byDate={};
- list.sort((a,b)=>b.segments[0][0]-a.segments[0][0]).forEach(s=>Object.entries(byDay(s.segments)).forEach(([k,ms])=>{days[k]=(days[k]||0)+ms;(byDate[k]??=[]).push({s,ms});}));
- return{list,days,byDate};}
-const lines=rows=>el('ul',{},...rows.map(([s,ms])=>el('li',{textContent:`${hms(ms)}  ${name(s)}`})));
-async function dash(){const {list,days}=await read(),now=dayKey(Date.now()),k=streaks(days,now),today=days[now]||0,all=stat(SYLLABUS.flatMap(leaves)),ticked=(await loadDone()).length;
- const card=(label,v)=>el('div',{},el('b',{textContent:v}),label);
- $('#dash').replaceChildren(
-  el('p',{className:'big',textContent:`${k.current}-day streak`}),
-  el('p',{textContent:`Today: ${mins(today)} of 60 min`+(today>=GOAL?', target reached':'')}),
-  el('progress',{max:GOAL,value:Math.min(today,GOAL)}),
-  el('div',{className:'row'},el('button',{textContent:'Start studying',onclick:()=>go('timer')}),el('button',{textContent:'Open syllabus',onclick:()=>go('syllabus')})),
-  el('div',{className:'stats'},card('Longest streak',k.longest+' days'),card('Successful days',k.success),card('Total study time',(total(list.flatMap(s=>s.segments))/36e5).toFixed(1)+' h'),card('Subtopics done',`${ticked} of ${all.t}`),card('Syllabus complete',Math.floor(100*ticked/all.t)+'%')),
-  el('h2',{textContent:'Recent sessions'}),list.length?lines(list.slice(0,5).map(s=>[s,s.ms])):el('p',{textContent:'No sessions yet. Press Start studying.'}));}
-async function cal(){const {days,byDate}=await read(),y=month.getFullYear(),m=month.getMonth();
- $('#month').textContent=month.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
- const cells=['Mo','Tu','We','Th','Fr','Sa','Su'].map(d=>el('span',{textContent:d}));
- for(let i=(new Date(y,m,1).getDay()+6)%7;i;i--)cells.push(el('span'));
- for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const k=dayKey(new Date(y,m,d)),ms=days[k]||0;
-  const b=el('button',{className:'l'+(!ms?0:ms<GOAL?1:ms<2*GOAL?2:ms<4*GOAL?3:4),ariaPressed:String(k==picked),onclick:()=>{picked=k;cal();}},String(d),el('br'),ms?mins(ms)+'m':'');cells.push(b);}
- $('#grid').replaceChildren(...cells);
- const rows=byDate[picked]||[];
- $('#day').replaceChildren(el('h3',{textContent:`${picked}: ${mins(days[picked]||0)} min`}),rows.length?lines(rows.map(x=>[x.s,x.ms])):el('p',{textContent:'No sessions on this day.'}));}
-const draw=()=>(view=='home'?dash():view=='calendar'?cal():Promise.resolve()).catch(()=>$('#dash').textContent='Could not read your data. Reload the page.');
-function go(id){view=id;for(const v of ['home','syllabus','timer','calendar']){$('#'+v).hidden=v!=id;const b=$('#to'+v[0].toUpperCase()+v.slice(1));b.ariaPressed=String(v==id);b.onclick=()=>go(v);}draw();}
-const shift=n=>{month=new Date(month.getFullYear(),month.getMonth()+n,1);cal();};
-$('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);
-go('home');setInterval(draw,15000);document.addEventListener('visibilitychange',draw);
+const mins=ms=>Math.floor(ms/6e4),name=s=>[s.subject,s.chapter,s.topic,s.item].filter(Boolean).join(' > ');
+async function read(){const d=await DB,x=d.transaction(['sessions','meta']);const get=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});const [list,t]=await Promise.all([get(x.objectStore('sessions').getAll()),get(x.objectStore('meta').get('timer'))]);if(t){const seg=segs(t,Date.now());if(total(seg))list.push({...t,id:t.sid,segments:seg,ms:total(seg)})}const days={},byDate={};list.forEach(s=>Object.entries(byDay(s.segments)).forEach(([k,ms])=>{days[k]=(days[k]||0)+ms;(byDate[k]??=[]).push({s,ms})}));return{list,days,byDate}}
+const lines=rows=>el('ul',{},...rows.map(([s,ms])=>el('li',{textContent:`${hms(ms)} · ${name(s)}`})));
+async function dash(){const {list,days}=await read(),now=dayKey(Date.now()),goal=Number(localStorage.dailyGoal||60)*6e4,k=streaks(days,now,goal),today=days[now]||0,all=stat(SYLLABUS.flatMap(leaves)),ticks=await loadDone(),totalMs=list.reduce((a,s)=>a+total(s.segments),0),pct=Math.min(100,Math.round(today/goal*100));
+const ring=el('div',{className:'progress-ring'});const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 120 120');const bg=document.createElementNS(svg.namespaceURI,'circle'),fg=document.createElementNS(svg.namespaceURI,'circle');[bg,fg].forEach(c=>{c.setAttribute('cx','60');c.setAttribute('cy','60');c.setAttribute('r','56')});fg.setAttribute('class','value');fg.style.strokeDasharray='352';fg.style.strokeDashoffset=String(352*(1-pct/100));svg.append(bg,fg);ring.append(svg,el('div',{},el('strong',{textContent:pct+'%'}),el('small',{textContent:`${mins(today)} / ${goal/6e4} min`})));
+const metrics=el('div',{className:'metric-grid'},...[[totalMs/36e5+'h','Total study'],[k.current+' days','Current streak'],[k.longest+' days','Longest streak'],[ticks.length+' / '+all.t,'Topics done']].map(([v,l])=>el('div',{className:'metric-card'},el('strong',{textContent:v}),el('span',{textContent:l}))));
+const card=(title,child,wide=false)=>el('article',{className:'panel'+(wide?' wide':'')},el('h2',{textContent:title}),child);
+const bars=el('div',{className:'rank-list'},...Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));const key=dayKey(d),ms=days[key]||0;return el('div',{className:'rank-row'},el('span',{textContent:d.toLocaleDateString('en-IN',{weekday:'short'})}),el('strong',{textContent:mins(ms)+'m'}),el('progress',{max:goal,value:Math.min(goal,ms)}))}));
+$('#dash').replaceChildren(card('Daily focus',ring),card('Your momentum',el('div',{},el('div',{className:'row-between'},el('strong',{textContent:'🔥 '+k.current+' day streak'}),el('span',{textContent:k.success+' successful days'})),el('p',{className:'muted',textContent:'Study for '+goal/6e4+' minutes to protect today’s streak.'}),el('button',{textContent:'View achievements',onclick:()=>go('settings')}))),metrics,card('This week',bars),card('Recent sessions',list.length?lines(list.sort((a,b)=>b.segments[0][0]-a.segments[0][0]).slice(0,4).map(s=>[s,s.ms])):el('p',{textContent:'Your first session will appear here.'}),true),el('div',{className:'panel wide'},el('h2',{textContent:'Syllabus progress'}),el('strong',{textContent:all.p+'% complete'}),el('progress',{max:100,value:all.p}),el('p',{className:'muted',textContent:`${all.n} of ${all.t} subtopics completed`})))}
+async function cal(){const {days,byDate}=await read(),y=month.getFullYear(),m=month.getMonth();$('#month').textContent=month.toLocaleDateString('en-IN',{month:'long',year:'numeric'});const cells=['Mo','Tu','We','Th','Fr','Sa','Su'].map(d=>el('span',{textContent:d}));for(let i=(new Date(y,m,1).getDay()+6)%7;i;i--)cells.push(el('span'));for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const k=dayKey(new Date(y,m,d)),ms=days[k]||0,b=el('button',{className:'l'+(!ms?0:ms<GOAL?1:ms<2*GOAL?2:ms<4*GOAL?3:4),ariaPressed:String(k===picked),onclick:()=>{picked=k;cal()}},String(d),el('br'),ms?mins(ms)+'m':'');cells.push(b)}$('#grid').replaceChildren(...cells);const rows=byDate[picked]||[];$('#day').replaceChildren(el('h3',{textContent:`${picked}: ${mins(days[picked]||0)} min`}),rows.length?lines(rows.map(x=>[x.s,x.ms])):el('p',{textContent:'No sessions on this day.'}))}
+function go(id){view=id;['home','syllabus','timer','calendar','analytics','settings'].forEach(v=>{const s=$('#'+v),b=$('#to'+v[0].toUpperCase()+v.slice(1));if(s)s.hidden=v!==id;if(b)b.setAttribute('aria-pressed',String(v===id))});if(id==='home')dash();if(id==='calendar')cal();if(id==='analytics'&&window.paintStats)paintStats();if(id==='settings'&&window.paintSettings)paintSettings()}
+window.go=go;['Home','Syllabus','Timer','Calendar','Analytics','Settings'].forEach(v=>$('#to'+v).onclick=()=>go(v.toLowerCase()==='stats'?'analytics':v.toLowerCase()));
+$('#prev').onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()-1,1);cal()};$('#next').onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()+1,1);cal()};
+go('home');setInterval(()=>{if(view==='home')dash();if(view==='calendar')cal()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(view==='home')dash();}});
 }
