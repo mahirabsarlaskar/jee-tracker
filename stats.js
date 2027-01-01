@@ -1,4 +1,4 @@
-const GOAL=36e5;
+const GOAL=Number(localStorage.dailyGoal||60)*6e4;
 function streaks(days,today,goal=GOAL){const nums=Object.keys(days).filter(k=>days[k]>=goal).map(k=>Date.parse(k)/864e5).sort((a,b)=>a-b);let longest=0,run=0,prev;for(const n of nums){run=n-prev===1?run+1:1;prev=n;longest=Math.max(longest,run)}const t=Date.parse(today)/864e5;return{current:prev>=t-1?run:0,longest,success:nums.length};}
 if(typeof document!=='undefined'){
 let month=new Date(),picked=dayKey(Date.now()),view='home';
