@@ -25,4 +25,4 @@ function render(){
  $('#undo').hidden=!last;if(last)$('#undo').textContent='Undo last change';
 }
 $('#syllabusSearch').addEventListener('input',render);$('#syllabusFilter').addEventListener('change',render);
-loadDone().then(r=>{r.forEach(x=>done.set(x.id,x));render();navigator.storage?.persist?.()}).catch(()=>$('#overall').textContent='Storage unavailable. Reload outside private browsing.');
+async function loadSyllabusProgress(){const status=$('#overall'),list=$('#list');status.textContent='Loading syllabus progress…';list.replaceChildren();try{const r=await loadDone();done.clear();r.forEach(x=>done.set(x.id,x));render();navigator.storage?.persist?.()}catch(e){console.error('Syllabus progress load failed:',e);status.textContent='Could not load saved syllabus progress.';list.replaceChildren(el('article',{className:'panel wide'},el('h2',{textContent:'Syllabus could not load'}),el('p',{className:'muted',textContent:e?.message||'The local study database could not be read. Your saved progress has not been deleted.'}),el('button',{className:'primary',textContent:'Retry loading syllabus',onclick:loadSyllabusProgress})))}}loadSyllabusProgress();
