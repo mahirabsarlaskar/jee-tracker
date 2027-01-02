@@ -28,34 +28,53 @@ function cascade(from){
  if(from<2)fill(2,chapter().topics);
  fill(3,[{name:'Whole topic'},...chapter().topics[sel[2].value].items]);}
 const topicChoice=$('#focusTopicChoice'),subjectTabs=$('#focusSubjectTabs');
-const topicControl=el('div',{className:'topic-control'}),topicButton=el('button',{type:'button',className:'topic-trigger','aria-haspopup':'listbox','aria-expanded':'false'}),topicMenu=el('div',{className:'topic-menu',hidden:true}),topicSearch=el('input',{type:'search',className:'topic-search',placeholder:'Search chapters or topics','aria-label':'Search chapters or topics'}),topicOptions=el('div',{className:'topic-options',role:'listbox','aria-label':'Choose a topic'});
-let currentTopicOptions=[];topicMenu.append(topicSearch,topicOptions);topicControl.append(topicButton,topicMenu);topicChoice.insertAdjacentElement('afterend',topicControl);topicChoice.classList.add('visually-hidden-select');
-function closeTopicMenu(){topicMenu.hidden=true;topicButton.setAttribute('aria-expanded','false');}
-function updateTopicMenu(options){
- currentTopicOptions=options;const selected=topicChoice.value;topicButton.textContent=options.find(o=>o.value===selected)?.text||'Choose a topic';
- const q=topicSearch.value.trim().toLowerCase(),filtered=options.filter(o=>!q||o.text.toLowerCase().includes(q));
- topicOptions.replaceChildren(...filtered.map(o=>el('button',{type:'button',className:'topic-option'+(o.value===selected?' selected':''),role:'option','aria-selected':String(o.value===selected),textContent:o.text,onclick:()=>{topicChoice.value=o.value;topicChoice.dispatchEvent(new Event('change'));closeTopicMenu();}})));
- if(!filtered.length)topicOptions.append(el('p',{className:'topic-no-results',textContent:'No matching topics'}));
+const chapterHost=$('#focusChapterControl'),topicHost=$('#focusTopicControl');
+function makePicker(host,ariaLabel){
+ const wrap=el('div',{className:'topic-control'});
+ const button=el('button',{type:'button',className:'topic-trigger','aria-haspopup':'listbox','aria-expanded':'false','aria-label':ariaLabel});
+ const menu=el('div',{className:'topic-menu',hidden:true});
+ const options=el('div',{className:'topic-options',role:'listbox','aria-label':ariaLabel});
+ menu.append(options);wrap.append(button,menu);host.append(wrap);
+ button.onclick=()=>{const open=menu.hidden;menu.hidden=!open;button.setAttribute('aria-expanded',String(open));};
+ return {wrap,button,menu,options};
 }
-topicSearch.oninput=()=>updateTopicMenu(currentTopicOptions);
-topicButton.onclick=()=>{const open=topicMenu.hidden;topicMenu.hidden=!open;topicButton.setAttribute('aria-expanded',String(open));};
-document.addEventListener('click',e=>{if(!topicControl.contains(e.target))closeTopicMenu();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTopicMenu();});
+const chapterPicker=makePicker(chapterHost,'Choose chapter');
+const topicPicker=makePicker(topicHost,'Choose topic');
+function closePickers(except){
+ [chapterPicker,topicPicker].forEach(p=>{if(p!==except){p.menu.hidden=true;p.button.setAttribute('aria-expanded','false');}});
+}
+document.addEventListener('click',e=>{[chapterPicker,topicPicker].forEach(p=>{if(!p.wrap.contains(e.target)){p.menu.hidden=true;p.button.setAttribute('aria-expanded','false');}});});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePickers(null);});
+function optionButton(text,selected,onClick){
+ return el('button',{type:'button',className:'topic-option'+(selected?' selected':''),role:'option','aria-selected':String(selected),textContent:text,onclick:onClick});
+}
 function syncFocusPicker(){
  const subject=SYLLABUS[Number(sel[0].value)];
  subjectTabs.replaceChildren(...SYLLABUS.map((s,i)=>el('button',{type:'button',textContent:s.name,ariaPressed:String(i===Number(sel[0].value)),onclick:()=>{sel[0].value=String(i);cascade(0);syncFocusPicker();}})));
+ const chapters=subject.chapters;
+ const selectedChapter=chapters[Number(sel[1].value)]||chapters[0];
+ chapterPicker.button.textContent=selectedChapter.code+' · '+selectedChapter.name;
+ chapterPicker.options.replaceChildren(...chapters.map((ch,i)=>optionButton(ch.code+' · '+ch.name,i===Number(sel[1].value),()=>{
+  sel[1].value=String(i);cascade(1);sel[2].value='0';cascade(2);sel[3].value='0';syncFocusPicker();closePickers(null);
+ })));
  const options=[];
- subject.chapters.forEach((c,ci)=>c.topics.forEach((t,ti)=>{
-  options.push({value:ci+':'+ti+':0',text:c.name+' · '+t.name+' · Whole topic'});
-  t.items.forEach((item,ii)=>options.push({value:ci+':'+ti+':'+(ii+1),text:c.name+' · '+t.name+' · '+item.name}));
- }));
+ selectedChapter.topics.forEach((t,ti)=>{
+  options.push({value:ti+':0',text:t.name+' — Whole topic'});
+  t.items.forEach((item,ii)=>options.push({value:ti+':'+(ii+1),text:t.name+' — '+item.name}));
+ });
  topicChoice.replaceChildren(...options.map(o=>el('option',{value:o.value,textContent:o.text})));
- topicChoice.value=[sel[1].value,sel[2].value,sel[3].value].join(':');
- updateTopicMenu(options);
+ const selectedValue=sel[2].value+':'+sel[3].value;
+ topicChoice.value=options.some(o=>o.value===selectedValue)?selectedValue:(options[0]?.value||'0:0');
+ const [topicIndex,itemIndex]=topicChoice.value.split(':');
+ sel[2].value=topicIndex;cascade(2);sel[3].value=itemIndex;
+ const selected=options.find(o=>o.value===topicChoice.value);
+ topicPicker.button.textContent=selected?.text||'Choose a topic';
+ topicPicker.options.replaceChildren(...options.map(o=>optionButton(o.text,o.value===topicChoice.value,()=>{
+  const [ti,ii]=o.value.split(':');sel[2].value=ti;cascade(2);sel[3].value=ii;topicChoice.value=o.value;topicPicker.button.textContent=o.text;closePickers(null);
+ })));
 }
 fill(0,SYLLABUS);cascade(0);syncFocusPicker();
-topicChoice.onchange=()=>{const [c,t,i]=topicChoice.value.split(':');sel[1].value=c;cascade(1);sel[2].value=t;cascade(2);sel[3].value=i;syncFocusPicker();};
-sel.slice(0,3).forEach((s,i)=>s.onchange=()=>{cascade(i);syncFocusPicker();});
+sel.slice(0,2).forEach((s,i)=>s.onchange=()=>{cascade(i);syncFocusPicker();});
 const label=t=>[t.subject,t.chapter,t.topic,t.item].filter(Boolean).join(' > ');
 function paint(){const now=Date.now();
  $('#clock').textContent=hms(cur?total(segs(cur,now)):0);
