@@ -26,6 +26,9 @@ function render(){
   t.items.map(i=>el('label',{},box([i],i.name),i.name)))))));
  $('#undo').hidden=!last;
  if(last)$('#undo').textContent=`Undo last change (${last.n})`;
+ filterSyllabus();
 }
+function filterSyllabus(){const q=($('#syllabusSearch')?.value||'').trim().toLowerCase(),f=$('#syllabusFilter')?.value||'all';document.querySelectorAll('#list>details').forEach(d=>{const p=d.querySelector('progress'),v=p?Number(p.value):0,max=p?Number(p.max):0,match=!q||d.textContent.toLowerCase().includes(q),state=f==='all'||(f==='not'&&v===0)||(f==='progress'&&v>0&&v<max)||(f==='done'&&max>0&&v===max);d.hidden=!(match&&state);});}
+$('#syllabusSearch')?.addEventListener('input',filterSyllabus);$('#syllabusFilter')?.addEventListener('change',filterSyllabus);
 loadDone().then(r=>{r.forEach(x=>done.set(x.id,x));render();navigator.storage?.persist?.();})
  .catch(()=>$('#overall').textContent='Storage is unavailable. Leave private browsing and reload.');
