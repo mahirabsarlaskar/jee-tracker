@@ -28,13 +28,16 @@ function cascade(from){
  if(from<2)fill(2,chapter().topics);
  fill(3,[{name:'Whole topic'},...chapter().topics[sel[2].value].items]);}
 const topicChoice=$('#focusTopicChoice'),subjectTabs=$('#focusSubjectTabs');
-const topicControl=el('div',{className:'topic-control'}),topicButton=el('button',{type:'button',className:'topic-trigger','aria-haspopup':'listbox','aria-expanded':'false'}),topicMenu=el('div',{className:'topic-menu',role:'listbox','aria-label':'Choose a topic',hidden:true});
-topicControl.append(topicButton,topicMenu);topicChoice.insertAdjacentElement('afterend',topicControl);topicChoice.classList.add('visually-hidden-select');
+const topicControl=el('div',{className:'topic-control'}),topicButton=el('button',{type:'button',className:'topic-trigger','aria-haspopup':'listbox','aria-expanded':'false'}),topicMenu=el('div',{className:'topic-menu',hidden:true}),topicSearch=el('input',{type:'search',className:'topic-search',placeholder:'Search chapters or topics','aria-label':'Search chapters or topics'}),topicOptions=el('div',{className:'topic-options',role:'listbox','aria-label':'Choose a topic'});
+let currentTopicOptions=[];topicMenu.append(topicSearch,topicOptions);topicControl.append(topicButton,topicMenu);topicChoice.insertAdjacentElement('afterend',topicControl);topicChoice.classList.add('visually-hidden-select');
 function closeTopicMenu(){topicMenu.hidden=true;topicButton.setAttribute('aria-expanded','false');}
 function updateTopicMenu(options){
- const selected=topicChoice.value;topicButton.textContent=options.find(o=>o.value===selected)?.text||'Choose a topic';
- topicMenu.replaceChildren(...options.map(o=>{const b=el('button',{type:'button',className:'topic-option'+(o.value===selected?' selected':''),role:'option','aria-selected':String(o.value===selected),textContent:o.text,onclick:()=>{topicChoice.value=o.value;topicChoice.dispatchEvent(new Event('change'));closeTopicMenu();}});return b;}));
+ currentTopicOptions=options;const selected=topicChoice.value;topicButton.textContent=options.find(o=>o.value===selected)?.text||'Choose a topic';
+ const q=topicSearch.value.trim().toLowerCase(),filtered=options.filter(o=>!q||o.text.toLowerCase().includes(q));
+ topicOptions.replaceChildren(...filtered.map(o=>el('button',{type:'button',className:'topic-option'+(o.value===selected?' selected':''),role:'option','aria-selected':String(o.value===selected),textContent:o.text,onclick:()=>{topicChoice.value=o.value;topicChoice.dispatchEvent(new Event('change'));closeTopicMenu();}})));
+ if(!filtered.length)topicOptions.append(el('p',{className:'topic-no-results',textContent:'No matching topics'}));
 }
+topicSearch.oninput=()=>updateTopicMenu(currentTopicOptions);
 topicButton.onclick=()=>{const open=topicMenu.hidden;topicMenu.hidden=!open;topicButton.setAttribute('aria-expanded',String(open));};
 document.addEventListener('click',e=>{if(!topicControl.contains(e.target))closeTopicMenu();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTopicMenu();});
