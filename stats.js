@@ -48,7 +48,7 @@ async function cal(){const {days,byDate}=await read(),y=month.getFullYear(),m=mo
  const rows=byDate[picked]||[];
  $('#day').replaceChildren(el('h3',{textContent:`${picked}: ${mins(days[picked]||0)} min`}),rows.length?lines(rows.map(x=>[x.s,x.ms])):el('p',{textContent:'No sessions on this day.'}));}
 const draw=()=>(view=='home'?dash():view=='calendar'?cal():Promise.resolve()).catch(()=>$('#dash').textContent='Could not read your data. Reload the page.');
-function go(id){view=id;for(const v of ['home','syllabus','timer','calendar']){$('#'+v).hidden=v!=id;const b=$('#to'+v[0].toUpperCase()+v.slice(1));b.ariaPressed=String(v==id);b.onclick=()=>go(v);}draw();}
+function go(id){view=id;for(const v of ['home','syllabus','timer','calendar','analytics','settings']){$('#'+v).hidden=v!=id;const b=$('#to'+v[0].toUpperCase()+v.slice(1));if(b){b.ariaPressed=String(v==id);b.onclick=()=>go(v);}}draw();}
 const shift=n=>{month=new Date(month.getFullYear(),month.getMonth()+n,1);cal();};
 $('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);
 go('home');setInterval(draw,15000);document.addEventListener('visibilitychange',draw);
