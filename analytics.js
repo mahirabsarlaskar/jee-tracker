@@ -1,58 +1,21 @@
-function cumulative(amounts,today){
- const keys=Object.keys(amounts).sort(),out=[0];if(!keys.length)return out;
- let sum=0;for(let n=Date.parse(keys[0]);n<=Date.parse(today);n+=864e5){sum+=amounts[new Date(n).toISOString().slice(0,10)]||0;out.push(sum);}
- return out;}
-// Compares two complete 7-day periods; today is left out because it isn't over.
+function cumulative(amounts,today){const keys=Object.keys(amounts).sort(),out=[0];if(!keys.length)return out;let sum=0;for(let n=Date.parse(keys[0]);n<=Date.parse(today);n+=864e5){sum+=amounts[new Date(n).toISOString().slice(0,10)]||0;out.push(sum);}return out;}
 function trend(now,before){return now>before*1.1?'Improving':now<before*.9?'Declining':'Steady';}
-
-if(typeof document!='undefined'){
-const view=$('#analytics');
-const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return dayKey(d);};
-const dur=ms=>`${Math.floor(ms/36e5)}h ${Math.floor(ms/6e4%60)}m`;
-const h=text=>el('h2',{textContent:text}),p=text=>el('p',{textContent:text});
-const bars=rows=>{const max=Math.max(1,...rows.map(r=>r[1]));return el('div',{},...rows.map(([label,v,text])=>{const b=el('progress',{max,value:v,ariaLabel:label});return el('div',{},el('small',{textContent:`${label}: ${text}`}),b);}));};
-function line(values,label){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'polyline'),max=Math.max(...values)||1;
- svg.setAttribute('viewBox','0 -3 300 106');svg.setAttribute('role','img');svg.setAttribute('aria-label',label);
- const pts=values.length>1?values:[0,0];
- path.setAttribute('points',pts.map((v,i)=>`${i*300/(pts.length-1)},${100-v/max*100}`).join(' '));
- path.setAttribute('fill','none');path.setAttribute('stroke','var(--ok)');path.setAttribute('stroke-width','3');svg.append(path);
- return el('div',{},svg,el('small',{textContent:label}));}
-async function paintStats(){
- const d=await DB,x=d.transaction(['sessions','meta']);
- const get=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
- const [list,t]=await Promise.all([get(x.objectStore('sessions').getAll()),get(x.objectStore('meta').get('timer'))]);
- const ticks=await loadDone();
- if(t)list.push({...t,segments:segs(t,Date.now())});
- const days={},subj={};
- list.forEach(s=>Object.entries(byDay(s.segments)).forEach(([k,ms])=>{days[k]=(days[k]||0)+ms;subj[s.subject]=(subj[s.subject]||0)+ms;}));
- // sum(a,b): days from a days ago to b days ago
- const sum=(a,b)=>{let s=0;for(let i=b;i<=a;i++)s+=days[ago(i)]||0;return s;};
- const good=(a,b)=>{let s=0;for(let i=b;i<=a;i++)s+=(days[ago(i)]||0)>=GOAL;return s;};
- const now=new Date(),wd=(now.getDay()+6)%7,month=i=>new Date(now.getFullYear(),now.getMonth()-i,1);
- const inMonth=i=>{const pre=dayKey(month(i)).slice(0,7);return Object.keys(days).filter(k=>k.startsWith(pre)).reduce((a,k)=>a+days[k],0);};
- const all=Object.values(days).reduce((a,b)=>a+b,0),first=Object.keys(days).sort()[0];
- const last=sum(7,1),prev=sum(14,8);
- const row=(label,ms)=>[label,ms,dur(ms)];
- const daily=[...Array(14).keys()].reverse().map(i=>row(ago(i).slice(5),days[ago(i)]||0));
- const weekly=[...Array(8).keys()].reverse().map(w=>row('Week of '+ago(wd+7*w).slice(5),sum(wd+7*w,Math.max(0,wd+7*w-6))));
- const monthly=[...Array(6).keys()].reverse().map(i=>row(month(i).toLocaleDateString('en-IN',{month:'short',year:'numeric'}),inMonth(i)));
- const every=SYLLABUS.flatMap(leaves),total_=stat(every),chapters=SYLLABUS.flatMap(s=>s.chapters);
- const perDay={};ticks.forEach(i=>{const k=dayKey(i.at);perDay[k]=(perDay[k]||0)+1;});
- const pct=(label,list)=>{const s=stat(list);return[label,s.p,`${s.p}% (${s.n} of ${s.t})`];};
- const fixed=rows=>{const b=bars(rows);b.querySelectorAll('progress').forEach(e=>{const v=e.value;e.max=100;e.value=v;});return b;};
- const open=view.querySelector('details')?.open;
- view.replaceChildren(el('h1',{textContent:'Analytics'}),
-  p(`Today ${dur(days[ago(0)]||0)}. This week ${dur(sum(wd,0))}. This month ${dur(inMonth(0))}. All time ${dur(all)}.`),
-  h('Consistency'),p(first&&first<=ago(14)?`${trend(last,prev)}: ${dur(last)} and ${good(7,1)} streak days in the last 7 full days, against ${dur(prev)} and ${good(14,8)} before that.`:'A trend appears after two weeks of records.'),
-  p(`This week ${dur(sum(wd,0))}, last week ${dur(sum(wd+7,wd+1))}. This month ${dur(inMonth(0))}, last month ${dur(inMonth(1))}. Current periods are still in progress.`),
-  h('Daily study time'),bars(daily),h('Weekly'),bars(weekly),h('Monthly'),bars(monthly),
-  h('Subjects'),fixed(SYLLABUS.map(s=>{const ms=subj[s.name]||0,q=all?Math.round(100*ms/all):0;return[s.name,q,`${dur(ms)}, ${q}% of study time`];})),
-  h('Syllabus progress'),p(`${total_.n} subtopics done, ${total_.t-total_.n} left. ${chapters.filter(c=>stat(leaves(c)).p==100).length} of ${chapters.length} chapters complete.`),
-  fixed([pct('Overall',every),...SYLLABUS.map(s=>pct(s.name,leaves(s)))]),
-  el('details',{open:!!open},el('summary',{textContent:'Chapter-wise progress'}),fixed(chapters.map(c=>pct(c.name,leaves(c))))),
-  h('Total study hours over time'),line(cumulative(days,ago(0)),`${(all/36e5).toFixed(1)} h since ${first||'today'}`),
-  h('Subtopics completed over time'),line(cumulative(perDay,ago(0)),`${ticks.length} ticked so far`));}
-$('#bar').addEventListener('click',e=>{const on=e.target.id=='toAnalytics';view.hidden=!on;$('#toAnalytics').ariaPressed=String(on);
- if(!on)return;['home','syllabus','timer','calendar'].forEach(v=>{$('#'+v).hidden=true;$('#to'+v[0].toUpperCase()+v.slice(1)).ariaPressed='false';});
- paintStats().catch(()=>view.textContent='Could not read your data. Reload the page.');});
+if(typeof document!=='undefined'){
+const view=$('#analytics'),tabs=['Overview','Trends','Subjects','Chapters','Consistency','Sessions'];let active='Overview';
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return dayKey(d);},dur=ms=>`${Math.floor(ms/36e5)}h ${Math.floor(ms/6e4%60)}m`;
+const h=t=>el('h2',{textContent:t}),p=t=>el('p',{textContent:t}),card=(title,...kids)=>el('article',{className:'card stat-card'},h(title),...kids);
+const get=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
+async function dataset(){const d=await DB,x=d.transaction(['sessions','meta']),[list,t]=await Promise.all([get(x.objectStore('sessions').getAll()),get(x.objectStore('meta').get('timer'))]);if(t){const segments=segs(t,Date.now());if(total(segments))list.push({...t,segments,ms:total(segments)});}const days={},subjects={};list.forEach(s=>Object.entries(byDay(s.segments)).forEach(([k,ms])=>{days[k]=(days[k]||0)+ms;subjects[s.subject]=(subjects[s.subject]||0)+ms;}));const sum=(a,b)=>{let n=0;for(let i=b;i<=a;i++)n+=days[ago(i)]||0;return n;};return{list,days,subjects,sum,all:Object.values(days).reduce((a,b)=>a+b,0)};}
+function bars(rows){const max=Math.max(1,...rows.map(x=>x[1]));return el('div',{className:'analytics-bars'},...rows.map(([label,v])=>el('div',{className:'analytics-row'},el('div',{className:'analytics-label'},el('span',{textContent:label}),el('b',{textContent:dur(v)})),el('div',{className:'track'},el('i',{style:`width:${Math.max(0,100*v/max)}%`})))));}
+function line(values,label){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'polyline'),max=Math.max(...values)||1;svg.setAttribute('viewBox','0 -3 300 106');svg.setAttribute('role','img');svg.setAttribute('aria-label',label);const pts=values.length>1?values:[0,0];path.setAttribute('points',pts.map((v,i)=>`${i*300/(pts.length-1)},${100-v/max*100}`).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','var(--green)');path.setAttribute('stroke-width','3');svg.append(path);return svg;}
+async function render(){view.replaceChildren(el('div',{className:'statnav'},...tabs.map(t=>el('button',{textContent:t,className:t===active?'selected':'',ariaPressed:String(t===active),onclick:()=>{active=t;render();}}))));const d=await dataset(),today=ago(0),wd=(new Date().getDay()+6)%7,all=SYLLABUS.flatMap(leaves),complete=stat(all),days=d.days,first=Object.keys(days).sort()[0],last=d.sum(7,1),prev=d.sum(14,8);let body;
+if(active==='Overview'){const top=card('At a glance',el('div',{className:'stats'},metric('Today',dur(days[today]||0)),metric('This week',dur(d.sum(wd,0))),metric('This month',dur(Object.keys(days).filter(k=>k.startsWith(today.slice(0,7))).reduce((a,k)=>a+days[k],0))),metric('All time',dur(d.all))),p(`${d.list.length} recorded sessions · ${complete.n} of ${complete.t} syllabus subtopics completed.`));body=[top,card('Last 14 days',bars([...Array(14).keys()].reverse().map(i=>[ago(i).slice(5),days[ago(i)]||0]))),card('Syllabus progress',p(`${complete.p}% complete · ${complete.n} done · ${complete.t-complete.n} remaining.`),...SYLLABUS.map(s=>{const x=stat(leaves(s));return el('div',{className:'analytics-row'},el('span',{textContent:s.name}),el('b',{textContent:x.p+'%'}),el('progress',{max:100,value:x.p}));}))];}
+else if(active==='Trends'){const daily=[...Array(14).keys()].reverse().map(i=>[ago(i).slice(5),days[ago(i)]||0]);const weekly=[...Array(8).keys()].reverse().map(w=>['Week '+(8-w),d.sum(wd+7*w,Math.max(0,wd+7*w-6))]);body=[card('Daily study time · 14 days',bars(daily)),card('Weekly study time · 8 weeks',bars(weekly)),card('Direction',p(first&&first<=ago(14)?trend(last,prev):'Keep recording sessions for a meaningful trend.'),p('Comparison uses the previous two complete seven-day periods.'))];}
+else if(active==='Subjects'){body=[card('Time by subject',bars(SYLLABUS.map(s=>[s.name,d.subjects[s.name]||0]))),...SYLLABUS.map(s=>{const x=stat(leaves(s));return card(s.name,p(`${dur(d.subjects[s.name]||0)} recorded · ${x.p}% syllabus completed`),el('progress',{max:100,value:x.p}));})];}
+else if(active==='Chapters'){body=[card('Chapter completion',...SYLLABUS.flatMap(s=>s.chapters.map(c=>{const x=stat(leaves(c));return el('div',{className:'analytics-row'},el('div',{className:'analytics-label'},el('span',{textContent:s.name+' · '+c.name}),el('b',{textContent:x.p+'%'})),el('progress',{max:100,value:x.p}));})))];}
+else if(active==='Consistency'){const k=streaks(days,today),hits=Object.values(days).filter(v=>v>=GOAL).length;const heat=el('div',{className:'activity-heat'});for(let i=83;i>=0;i--){const key=ago(i),ms=days[key]||0,level=ms>=4*GOAL?4:ms>=2*GOAL?3:ms>=GOAL?2:ms?1:0;heat.append(el('i',{className:'heat-cell l'+level,title:key+' · '+Math.floor(ms/60000)+' min'}));}body=[card('Streaks',el('div',{className:'stats'},metric('Current',k.current+' days'),metric('Best',k.longest+' days'),metric('Goal days',String(hits)),metric('Total days',String(k.success)))),card('Activity · 12 weeks',heat,p('A day counts toward a streak after at least 60 minutes of recorded study.'))];}
+else{const search=el('input',{type:'search',placeholder:'Search sessions',ariaLabel:'Search sessions'}),filter=el('select',{ariaLabel:'Filter by subject'},el('option',{value:'all',textContent:'All subjects'}),...SYLLABUS.map(s=>el('option',{value:s.name,textContent:s.name}))),list=el('div');function fill(){const q=search.value.toLowerCase(),f=filter.value,rows=d.list.filter(s=>(f==='all'||s.subject===f)&&[s.subject,s.chapter,s.topic,s.item].join(' ').toLowerCase().includes(q)).sort((a,b)=>(b.segments[0]?.[0]||0)-(a.segments[0]?.[0]||0));list.replaceChildren(...rows.map(s=>el('div',{className:'session-row'},el('b',{textContent:dur(s.ms||total(s.segments))}),el('span',{textContent:[s.subject,s.chapter,s.topic,s.item].filter(Boolean).join(' · ')}),el('small',{textContent:new Date(s.segments[0]?.[0]||0).toLocaleString('en-IN')}))));if(!rows.length)list.textContent='No matching study sessions.';}search.oninput=fill;filter.onchange=fill;fill();body=[card('Recorded sessions',el('div',{className:'session-filters'},search,filter),list)];}
+view.append(...body);}
+function metric(a,b){return el('div',{},el('b',{textContent:b}),el('small',{textContent:a}));}
+$('#toAnalytics').addEventListener('click',()=>{active='Overview';render().catch(()=>view.append(p('Could not read study data. Reload the page.')));});
 }
