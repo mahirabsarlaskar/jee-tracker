@@ -27,7 +27,21 @@ function cascade(from){
  if(from<1)fill(1,SYLLABUS[sel[0].value].chapters);
  if(from<2)fill(2,chapter().topics);
  fill(3,[{name:'Whole topic'},...chapter().topics[sel[2].value].items]);}
-fill(0,SYLLABUS);cascade(0);sel.slice(0,3).forEach((s,i)=>s.onchange=()=>cascade(i));
+const topicChoice=$('#focusTopicChoice'),subjectTabs=$('#focusSubjectTabs');
+function syncFocusPicker(){
+ const subject=SYLLABUS[Number(sel[0].value)];
+ subjectTabs.replaceChildren(...SYLLABUS.map((s,i)=>el('button',{type:'button',textContent:s.name,ariaPressed:String(i===Number(sel[0].value)),onclick:()=>{sel[0].value=String(i);cascade(0);syncFocusPicker();}})));
+ const options=[];
+ subject.chapters.forEach((c,ci)=>c.topics.forEach((t,ti)=>{
+  options.push({value:ci+':'+ti+':0',text:c.name+' · '+t.name+' · Whole topic'});
+  t.items.forEach((item,ii)=>options.push({value:ci+':'+ti+':'+(ii+1),text:c.name+' · '+t.name+' · '+item.name}));
+ }));
+ topicChoice.replaceChildren(...options.map(o=>el('option',{value:o.value,textContent:o.text})));
+ topicChoice.value=[sel[1].value,sel[2].value,sel[3].value].join(':');
+}
+fill(0,SYLLABUS);cascade(0);syncFocusPicker();
+topicChoice.onchange=()=>{const [c,t,i]=topicChoice.value.split(':');sel[1].value=c;cascade(1);sel[2].value=t;cascade(2);sel[3].value=i;syncFocusPicker();};
+sel.slice(0,3).forEach((s,i)=>s.onchange=()=>{cascade(i);syncFocusPicker();});
 const label=t=>[t.subject,t.chapter,t.topic,t.item].filter(Boolean).join(' > ');
 function paint(){const now=Date.now();
  $('#clock').textContent=hms(cur?total(segs(cur,now)):0);
