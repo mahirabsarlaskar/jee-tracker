@@ -26,6 +26,13 @@ $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 let prompt_;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e;$('#install').hidden=false;});
 $('#install').onclick=()=>{prompt_?.prompt();$('#install').hidden=true;};
-$('#bar').addEventListener('click',e=>{const on=e.target.id=='toSettings';$('#settings').hidden=!on;$('#toSettings').ariaPressed=String(on);
- if(!on)return;['home','syllabus','timer','calendar','analytics'].forEach(v=>{$('#'+v).hidden=true;$('#to'+v[0].toUpperCase()+v.slice(1)).ariaPressed='false';});info();});
+function openSettings(){
+ $('#settings').hidden=false;
+ ['home','syllabus','timer','calendar','analytics'].forEach(v=>{$('#'+v).hidden=true;$('#to'+v[0].toUpperCase()+v.slice(1)).ariaPressed='false';});
+ $('#toSettings').ariaPressed='true';
+ document.querySelectorAll('[data-target]').forEach(b=>{const active=b.dataset.target==='toSettings';b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false');});
+ info();
+}
+window.openJeeSettings=openSettings;
+$('#toSettings').addEventListener('click',openSettings);
 }
