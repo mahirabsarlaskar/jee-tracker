@@ -54,3 +54,19 @@
 #history ul{margin:0;padding-left:20px}
 #history li{padding:8px 0;color:var(--muted);font-size:13px;line-height:1.55}
 @media(max-width:520px){.focusbox{padding:18px 12px}.focus-subject-tabs{gap:4px;padding:4px}.focus-subject-tabs button{padding:11px 4px;font-size:13px}.timer-wrap{width:min(220px,66vw);border-width:8px}.focusbox .actions button{flex:1}.focusbox #start{flex:1 1 100%}}
+
+
+/* Mobile More navigation and accessible Focus topic picker */
+@media(max-width:760px){.mobilebar button{font-size:10px}.mobilebar span{font-size:18px}}
+.topic-picker .visually-hidden-select{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.topic-control{position:relative;width:100%;text-align:left}
+.topic-trigger{display:block;width:100%;min-height:46px;text-align:left;padding:10px 42px 10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font-weight:650;line-height:1.4;position:relative;white-space:normal;overflow-wrap:anywhere}
+.topic-trigger:after{content:'⌄';position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:18px}
+.topic-menu{position:absolute;z-index:30;top:calc(100% + 7px);left:0;right:0;max-height:min(55vh,390px);overflow:hidden;padding:9px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px #0007}
+.topic-menu[hidden]{display:none!important}
+.topic-search{width:100%;margin-bottom:7px;background:var(--surface2);border-radius:10px}
+.topic-options{max-height:calc(min(55vh,390px) - 68px);overflow-y:auto;overscroll-behavior:contain}
+.topic-option{display:block;width:100%;text-align:left;padding:10px 12px;margin:2px 0;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--ink);font-size:13px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+.topic-option:hover,.topic-option:focus-visible{background:var(--surface2);border-color:var(--line)}
+.topic-option.selected{background:var(--green2);border-color:var(--green);color:var(--green);font-weight:750}
+.topic-no-results{margin:0;padding:14px;color:var(--muted);font-size:13px}
