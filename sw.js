@@ -1,4 +1,4 @@
-const CACHE='jee-v2',FILES=['./','index.html','styles.css','redesign.css','syllabus.js','db.js','app.js','timer.js','stats.js','analytics.js','settings.js','manifest.json','icon-192.png','icon-512.png'];
+const CACHE='jee-v3',FILES=['./','index.html','styles.css','redesign.css','syllabus.js','db.js','app.js','timer.js','stats.js','analytics.js','settings.js','manifest.json','icon-192.png','icon-512.png'];
 self.oninstall=e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting()));
 self.onactivate=e=>e.waitUntil(clients.claim());
 // Network first, so updates you upload appear; the saved copy is used offline.
