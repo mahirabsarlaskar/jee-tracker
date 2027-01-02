@@ -19,7 +19,7 @@ function node(key,title,list,body){const s=stat(list);
 function render(){
  const all=stat(SYLLABUS.flatMap(leaves));
  $('#overall').textContent=`${all.p}% complete, ${all.n} of ${all.t} subtopics done, ${all.t-all.n} left`;
- $('#tabs').replaceChildren(...SYLLABUS.map((s,i)=>{const b=el('button',{type:'button',textContent:`${s.name} ${stat(leaves(s)).p}%`,ariaPressed:String(i==subject)});b.dataset.subjectIndex=String(i);return b;}));
+ $('#tabs').replaceChildren(...SYLLABUS.map((s,i)=>{const b=el('button',{type:'button',textContent:`${s.name} ${stat(leaves(s)).p}%`,ariaPressed:String(i==subject)});b.onclick=()=>{if(i!==subject){subject=i;render();}};return b;}));
  const ch=SYLLABUS[subject].chapters;
  $('#count').textContent=`${ch.filter(c=>stat(leaves(c)).p==100).length} of ${ch.length} chapters complete`;
  $('#list').replaceChildren(...ch.map(c=>node(c.code,c.name,leaves(c),c.topics.map(t=>node(c.code+t.name,t.name,t.items,
@@ -28,7 +28,7 @@ function render(){
  if(last)$('#undo').textContent=`Undo last change (${last.n})`;
  filterSyllabus();
 }
-$('#tabs').addEventListener('click',e=>{const button=e.target.closest('button[data-subject-index]');if(!button||!$('#tabs').contains(button))return;const next=Number(button.dataset.subjectIndex);if(Number.isInteger(next)&&next>=0&&next<SYLLABUS.length&&next!==subject){subject=next;render();}});
+
 function filterSyllabus(){const q=($('#syllabusSearch')?.value||'').trim().toLowerCase(),f=$('#syllabusFilter')?.value||'all';document.querySelectorAll('#list>details').forEach(d=>{const p=d.querySelector('progress'),v=p?Number(p.value):0,max=p?Number(p.max):0,match=!q||d.textContent.toLowerCase().includes(q),state=f==='all'||(f==='not'&&v===0)||(f==='progress'&&v>0&&v<max)||(f==='done'&&max>0&&v===max);d.hidden=!(match&&state);});}
 $('#syllabusSearch')?.addEventListener('input',filterSyllabus);$('#syllabusFilter')?.addEventListener('change',filterSyllabus);
 render(); // Show the syllabus immediately; saved progress can hydrate afterward.
