@@ -28,3 +28,29 @@
 .glance-item small{font-size:11px;color:var(--muted);margin-top:3px}
 .activity-sessions{margin-top:22px}
 @media(max-width:600px){.hour-chart{height:160px;gap:2px}.hour-col i{width:min(16px,78%)}.glance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.glance-item{padding:12px}.glance-item b{font-size:17px}}
+
+
+/* Graduation-cap Focus direction */
+.logo{color:#0b2a25;overflow:hidden}
+.logo svg{width:31px;height:31px;display:block}
+.focusbox{padding:clamp(20px,4vw,34px);text-align:center}
+.focus-picker{max-width:650px;margin:0 auto 24px}
+.focus-subject-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:6px;background:var(--surface2);border:1px solid var(--line);border-radius:16px}
+.focus-subject-tabs button{border:1px solid transparent;background:transparent;border-radius:11px;padding:12px 8px;font-weight:700;color:var(--muted);white-space:nowrap}
+.focus-subject-tabs button[aria-pressed=true]{background:var(--green);color:#09251b;border-color:var(--green);box-shadow:0 5px 16px #52d2a022}
+.topic-picker{display:block;text-align:left;margin-top:14px;padding:11px 13px 13px;border:1px solid var(--line);border-radius:15px;background:var(--surface2)}
+.topic-picker span{display:block;font-size:10px;letter-spacing:.13em;font-weight:800;color:var(--green);margin:0 0 5px}
+.topic-picker select{width:100%;border:0;background:transparent;padding:4px 24px 4px 0;border-radius:0;font-weight:650;color:var(--ink)}
+.legacy-pickers{display:none!important}
+.timer-wrap{width:min(250px,68vw);aspect-ratio:1;margin:20px auto 24px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:9px solid var(--green);background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--green2) 45%,var(--surface)),var(--surface) 68%);box-shadow:0 0 0 8px color-mix(in srgb,var(--green) 10%,transparent),0 0 36px color-mix(in srgb,var(--green) 13%,transparent)}
+.timer-wrap .timer{font-size:clamp(38px,7vw,58px);line-height:1.1;margin:0;letter-spacing:-.055em}
+.timer-wrap>span{font-size:10px;letter-spacing:.16em;color:var(--muted);font-weight:800;margin-top:8px}
+.focusbox #what{margin:0 auto 8px;font-size:13px}
+.focusbox .actions{gap:10px}
+.focusbox .actions button{min-width:112px;padding:12px 20px;border-radius:13px;font-weight:750}
+.focusbox #start{min-width:160px;background:var(--green);color:#09251b;border-color:var(--green)}
+.focusbox #pause,.focusbox #resume{border-color:var(--green);color:var(--green);background:var(--green2)}
+#history h3{font-size:13px;color:var(--green);margin:14px 0 5px}
+#history ul{margin:0;padding-left:20px}
+#history li{padding:8px 0;color:var(--muted);font-size:13px;line-height:1.55}
+@media(max-width:520px){.focusbox{padding:18px 12px}.focus-subject-tabs{gap:4px;padding:4px}.focus-subject-tabs button{padding:11px 4px;font-size:13px}.timer-wrap{width:min(220px,66vw);border-width:8px}.focusbox .actions button{flex:1}.focusbox #start{flex:1 1 100%}}
